@@ -28,15 +28,19 @@ export default function Home() {
   }, []);
 
   const start = async () => {
-    if (!window.Dex) {
-      setStatus("Electron 환경이 아님");
-      return;
+    try {
+      if (!window.Dex) {
+        setStatus("Electron 환경이 아님");
+        return;
+      }
+      setStatus("Starting...");
+      const res = await window.Dex.startExternal({
+        displayId: selected ?? undefined,
+      });
+      setStatus(String(res)); // 'started' or 'error:...'
+    } catch (e: any) {
+      setStatus(`error:${e?.message || e}`);
     }
-    setStatus("Starting...");
-    const res = await window.Dex.startExternal({
-      displayId: selected ?? undefined,
-    });
-    setStatus(res);
   };
   const stop = async () => {
     if (!window.Dex) {
