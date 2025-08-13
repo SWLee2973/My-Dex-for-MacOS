@@ -38,6 +38,7 @@ export default function Home() {
         displayId: selected ?? undefined,
       });
       setStatus(String(res)); // 'started' or 'error:...'
+      // @typescript-eslint/no-explicit-any
     } catch (e: any) {
       setStatus(`error:${e?.message || e}`);
     }
