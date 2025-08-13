@@ -9,8 +9,10 @@
     "dev:electron": "cross-env NODE_ENV=development NEXT_DEV_URL=http://localhost:3000 electron .",
     "dev": "concurrently -k \"pnpm:dev:next\" \"wait-on http://localhost:3000 && pnpm run dev:electron\"",
 
-    "build:electron": "electron-builder -m",
-    "build": "pnpm run build:electron"
+    "build": "next build",
+    "build:mac": "electron-builder -m",
+    "build:win": "electron-builder -w",
+    "build:linux": "electron-builder -l"
   },
   "build": {
     "appId": "com.my.dex.for.mac",
