@@ -39,8 +39,9 @@ export default function Home() {
       });
       setStatus(String(res)); // 'started' or 'error:...'
       // @typescript-eslint/no-explicit-any
-    } catch (e: any) {
-      setStatus(`error:${e?.message || e}`);
+    } catch (e) {
+      if (e instanceof Error) setStatus(`error:${e?.message || e}`);
+      else setStatus(String(e));
     }
   };
   const stop = async () => {
