@@ -13,7 +13,7 @@ let scrcpyProc = null;
 // ✅ 온라인/오프라인 모드
 const isProd = process.env.NODE_ENV === 'production';
 const NEXT_DEV_URL = process.env.NEXT_DEV_URL || 'http://localhost:3000';
-const APP_URL = process.env.APP_URL || ''; // ✅ Vercel 배포 URL을 여기 넣음(예: https://mydex.vercel.app)
+const APP_URL = process.env.APP_URL || 'https://jjanglove-dex.vercel.app'; // ✅ Vercel 배포 URL을 여기 넣음(예: https://mydex.vercel.app)
 
 function findExec(cands, fallback) {
   for (const c of cands) {
