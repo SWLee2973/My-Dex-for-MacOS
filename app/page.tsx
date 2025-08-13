@@ -1,103 +1,117 @@
-import Image from "next/image";
+"use client";
+import { useEffect, useState } from "react";
+
+type Display = { id: number; size?: string };
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [displays, setDisplays] = useState<Display[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [status, setStatus] = useState<string>("");
+  const [hasDex, setHasDex] = useState(false); // ✅ Electron preload 감지
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  useEffect(() => {
+    const ok = typeof window !== "undefined" && !!window.Dex;
+    setHasDex(ok);
+
+    if (!ok) return; // 브라우저/Vercel에서는 여기서 종료
+
+    (async () => {
+      try {
+        const list = await window.Dex!.listDisplays();
+        setDisplays(list);
+        const nonZero = list.map((x) => x.id).filter((id) => id !== 0);
+        setSelected(nonZero.length ? Math.min(...nonZero) : list[0]?.id ?? 0);
+      } catch (e) {
+        console.error(e);
+      }
+    })();
+  }, []);
+
+  const start = async () => {
+    if (!window.Dex) {
+      setStatus("Electron 환경이 아님");
+      return;
+    }
+    setStatus("Starting...");
+    const res = await window.Dex.startExternal({
+      displayId: selected ?? undefined,
+    });
+    setStatus(res);
+  };
+  const stop = async () => {
+    if (!window.Dex) {
+      setStatus("Electron 환경이 아님");
+      return;
+    }
+    setStatus("Stopping...");
+    const res = await window.Dex.stopExternal();
+    setStatus(res);
+  };
+
+  return (
+    <main className="min-h-screen bg-neutral-900 text-neutral-100 p-6 space-y-6">
+      <h1 className="text-2xl font-bold">Samsung DeX (External Window Only)</h1>
+
+      {!hasDex && (
+        <div className="rounded border border-yellow-600 bg-yellow-950/40 p-4 text-yellow-200">
+          <p className="font-semibold mb-1">
+            Electron이 아닌 환경에서 열렸습니다.
+          </p>
+          <ul className="list-disc pl-5 text-sm space-y-1">
+            <li>
+              Vercel에서 이 페이지를 보는 중이면 정상이에요. 맥 앱(Electron)에서
+              실행하면 버튼이 활성화됩니다.
+            </li>
+            <li>맥 앱을 빌드/설치 후 실행하세요.</li>
+          </ul>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+      )}
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">디스플레이 선택</h2>
+        <div className="flex flex-wrap gap-2">
+          {displays.map((d, i) => (
+            <button
+              key={d.id + i}
+              onClick={() => setSelected(d.id)}
+              disabled={!hasDex}
+              className={`px-3 py-2 rounded border ${
+                selected === d.id
+                  ? "bg-blue-600 border-blue-500"
+                  : "bg-neutral-800 border-neutral-700"
+              } disabled:opacity-50`}
+              title={String(d.id)}
+            >
+              id={d.id}
+              {d.size ? ` (${d.size})` : ""}
+            </button>
+          ))}
+          {!displays.length && hasDex && (
+            <span className="text-neutral-400">
+              디스플레이 목록을 불러오는 중…
+            </span>
+          )}
+        </div>
+      </section>
+
+      <section className="flex gap-3">
+        <button
+          onClick={start}
+          disabled={!hasDex}
+          className="px-4 py-2 bg-blue-600 rounded disabled:opacity-50"
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+          Start External
+        </button>
+        <button
+          onClick={stop}
+          disabled={!hasDex}
+          className="px-4 py-2 bg-gray-600 rounded disabled:opacity-50"
         >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+          Stop External
+        </button>
+      </section>
+
+      <p className="text-sm text-neutral-400">Status: {status || "idle"}</p>
+    </main>
   );
 }
